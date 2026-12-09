@@ -1,0 +1,1749 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Chole CholoChitro</title><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/><link rel="stylesheet" href="styles.css"/></head>
+<body>
+  <div class="ambient"></div>
+  <header class="topbar">
+    <div class="brand" id="brandHome" title="Home"><span class="brand-mark">▶</span><div class="brand-name"><span class="brand-main">CHOLE</span><span class="brand-sub">CholoChitro</span></div></div>
+    <nav class="nav"><button class="nav-btn active" data-view="home">Home</button><button class="nav-btn" data-view="movies">Movies</button><button class="nav-btn" data-view="tv">TV Series</button><button class="nav-btn" data-view="docs">Documentaries</button><button class="nav-btn" data-view="public">Public Domain</button></nav>
+    <div class="top-actions"><div class="search-wrap"><input id="searchInput" class="search" type="search" placeholder="Search titles..." autocomplete="off"/><span class="search-icon">⌕</span></div><button class="icon-btn" id="settingsBtn" title="Settings (TMDB key)">⚙</button></div>
+  </header>
+  <main class="main"><section class="hero" id="hero"><div class="hero-bg" id="heroBg"></div><div class="hero-overlay"></div><div class="hero-content"><p class="eyebrow">YOUR WORLD CINEMA</p><h1 class="hero-title" id="heroTitle">Chole CholoChitro</h1><p class="hero-meta" id="heroMeta">Movies • TV Series • Documentaries • Many regions & languages</p><p class="hero-desc" id="heroDesc">Stream public-domain classics and explore TMDB catalogs from around the world. Bring your own TMDB key and your own licensed stream sources.</p><div class="hero-actions"><button class="btn btn-primary" id="heroPlayBtn">▶ Play</button><button class="btn btn-ghost" id="heroInfoBtn">More info</button></div></div></section><section class="filters" id="filters"><div class="filter-group"><label>Region / Country</label><select id="regionSelect" class="select"><option value="">All regions</option></select></div><div class="filter-group"><label>Language</label><select id="languageSelect" class="select"><option value="">All languages</option></select></div><div class="filter-group"><label>Genre</label><select id="genreSelect" class="select"><option value="">All genres</option></select></div><div class="filter-group filter-group-right"><label>Catalog source</label><div class="pill-toggle"><button class="pill active" data-source="all">All</button><button class="pill" data-source="tmdb">TMDB</button><button class="pill" data-source="public">Public Domain</button></div></div></section><section class="status-bar"><span id="statusText">Ready.</span><span class="status-right">Last catalog update: <strong id="lastUpdated">—</strong></span></section><section class="rows" id="rows"></section></main>
+  <!-- Player Modal -->
+  <div class="modal hidden" id="playerModal" aria-hidden="true"><div class="modal-backdrop" id="playerBackdrop"/><div class="modal-panel player-panel"><div class="modal-header"><div><p class="eyebrow" id="playerEyebrow">NOW PLAYING</p><h2 class="modal-title" id="playerTitle">Title</h2><p class="modal-sub" id="playerSub"></p></div><button class="icon-btn close-btn" id="playerClose" aria-label="Close">✕</button></div><div class="player-layout"><div class="player-main"><div class="video-wrap"><video id="video" controls playsinline crossorigin="anonymous"><track id="subtitleTrack" kind="subtitles" srclang="en" label="English" default/></video><div class="video-empty" id="videoEmpty"><div class="video-empty-inner"><div class="empty-icon">▣</div><h3>No stream source attached</h3><p>This title has no playable source yet. For TMDB titles, add your own <strong>licensed</strong> stream URL (HLS/MP4) below. Public-domain titles include built-in sources.</p></div></div></div><div class="player-controls"><div class="control-group"><label>Server / Source</label><select id="serverSelect" class="select"></select></div><div class="control-group"><label>Subtitle language</label><select id="subtitleSelect" class="select"><option value="">Off</option></select></div><div class="control-group control-group-grow"><label>Add your own licensed stream URL</label><div class="inline-input"><input id="customUrlInput" class="input" type="url" placeholder="https://example.com/video.m3u8 or .mp4"/><button class="btn btn-small" id="addUrlBtn">Add</button></div></div></div></div><aside class="player-aside"><div class="poster-wrap"><img id="playerPoster" class="player-poster" alt=""></div><p class="player-overview" id="playerOverview"></p><div class="meta-list" id="playerMetaList"></div><p class="notice">Chole CholoChitro plays public-domain media and streams you provide. It does not host or link to pirated content.</p></aside></div></div>
+  <!-- Settings Modal -->
+  <div class="modal hidden" id="settingsModal" aria-hidden="true"><div class="modal-backdrop" id="settingsBackdrop"/><div class="modal-panel settings-panel"><div class="modal-header"><div><p class="eyebrow">CONFIGURATION</p><h2 class="modal-title">Settings</h2><p class="modal-sub">Bring your own TMDB key (BYOK). Your key stays in this browser only.</p></div><button class="icon-btn close-btn" id="settingsClose" aria-label="Close">✕</button></div><div class="settings-body"><div class="field"><label for="tmdbKeyInput">TMDB API Key (v3)</label><input id="tmdbKeyInput" class="input" type="password" placeholder="Paste your TMDB API key"/><p class="help">Get a free key at <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org/settings/api</a>. Stored locally in your browser (localStorage). Never sent anywhere except TMDB.</p></p></div><div class="field"><label for="tmdbLangInput">Preferred TMDB metadata language</label><input id="tmdbLangInput" class="input" type="text" placeholder="en-US" value="en-US"/><p class="help">Examples: en-US, bn-BD, hi-IN, es-ES, fr-FR, ja-JP, ko-KR, ar-SA.</p></p></div><div class="field-row"><button class="btn btn-primary" id="saveSettingsBtn">Save settings</button><button class="btn btn-ghost" id="clearSettingsBtn">Clear key</button><button class="btn btn-ghost" id="refreshTmdbBtn">Refresh TMDB catalog</button></div><div class="settings-note"><h4>About monthly updates</h4><p>Public-domain catalog is bundled in <code>data/catalog.json</code>. To refresh TMDB listings monthly, run <code>python3 scripts/update_catalog.py --api-key YOUR_KEY</code> (see README). In-app "Refresh TMDB catalog" pulls live data using your key.</p></div><p class="settings-status" id="settingsStatus"></p></div></div></div>
+  <footer class="footer"><div class="footer-brand"><span class="brand-main">CHOLE CholoChitro</span><span class="footer-tag">Cholo, chobi dekhi.</span></div><div class="footer-meta"><span>Public-domain + TMDB (BYOK) + your own licensed sources</span><span>Built for the web • No pirated content</span></div></footer><script src="app.js"></script></body>
+</html>
+
+/**
+ * Chole CholoChitro - web app
+ * - Public-domain catalog (bundled) + TMDB catalog (BYOK)
+ * - Multi-server/source playback, subtitle language selection
+ * - Monthly update: run scripts/update_catalog.py (see README)
+ */
+(() => {
+  'use strict';
+
+  // -------------------- Constants --------------------
+  const TMDB_BASE = 'https://api.themoviedb.org/3';
+  const IMG = 'https://image.tmdb.org/t/p/';
+  const STORAGE_KEY = 'ccc_tmdb_key';
+  const STORAGE_LANG = 'ccc_tmdb_lang';
+  const STORAGE_CUSTOM = 'ccc_custom_sources'; // { [id]: [{name,url}] }
+  const STORAGE_TMDB_CACHE = 'ccc_tmdb_cache';
+  const STORAGE_TMDB_CACHE_TS = 'ccc_tmdb_cache_ts';
+
+  const REGIONS = [
+    { code: '', name: 'All regions' },
+    { code: 'US', name: 'United States' }, { code: 'GB', name: 'United Kingdom' },
+    { code: 'IN', name: 'India' }, { code: 'BD', name: 'Bangladesh' },
+    { code: 'KR', name: 'South Korea' }, { code: 'JP', name: 'Japan' },
+    { code: 'FR', name: 'France' }, { code: 'DE', name: 'Germany' },
+    { code: 'ES', name: 'Spain' }, { code: 'IT', name: 'Italy' },
+    { code: 'BR', name: 'Brazil' }, { code: 'MX', name: 'Mexico' },
+    { code: 'NG', name: 'Nigeria' }, { code: 'EG', name: 'Egypt' },
+    { code: 'ZA', name: 'South Africa' }, { code: 'TR', name: 'Turkey' },
+    { code: 'RU', name: 'Russia' }, { code: 'CN', name: 'China' },
+    { code: 'HK', name: 'Hong Kong' }, { code: 'TW', name: 'Taiwan' },
+    { code: 'TH', name: 'Thailand' }, { code: 'ID', name: 'Indonesia' },
+    { code: 'MY', name: 'Malaysia' }, { code: 'PH', name: 'Philippines' },
+    { code: 'PK', name: 'Pakistan' }, { code: 'IR', name: 'Iran' },
+    { code: 'SA', name: 'Saudi Arabia' }, { code: 'AE', name: 'UAE' },
+    { code: 'AU', name: 'Australia' }, { code: 'CA', name: 'Canada' },
+    { code: 'AR', name: 'Argentina' }, { code: 'SE', name: 'Sweden' },
+    { code: 'NL', name: 'Netherlands' }, { code: 'PL', name: 'Poland' }
+  ];
+
+  const LANGUAGES = [
+    { code: '', name: 'All languages' },
+    { code: 'en', name: 'English' }, { code: 'bn', name: 'Bangla' },
+    { code: 'hi', name: 'Hindi' }, { code: 'ko', name: 'Korean' },
+    { code: 'ja', name: 'Japanese' }, { code: 'zh', name: 'Chinese' },
+    { code: 'es', name: 'Spanish' }, { code: 'fr', name: 'French' },
+    { code: 'de', name: 'German' }, { code: 'it', name: 'Italian' },
+    { code: 'pt', name: 'Portuguese' }, { code: 'ru', name: 'Russian' },
+    { code: 'ar', name: 'Arabic' }, { code: 'tr', name: 'Turkish' },
+    { code: 'th', name: 'Thai' }, { code: 'id', name: 'Indonesian' },
+    { code: 'ms', name: 'Malay' }, { code: 'tl', name: 'Filipino/Tagalog' },
+    { code: 'ta', name: 'Tamil' }, { code: 'te', name: 'Telugu' },
+    { code: 'ml', name: 'Malayalam' }, { code: 'mr', name: 'Marathi' },
+    { code: 'pa', name: 'Punjabi' }, { code: 'ur', name: 'Urdu' },
+    { code: 'fa', name: 'Persian' }, { code: 'sv', name: 'Swedish' },
+    { code: 'nl', name: 'Dutch' }, { code: 'pl', name: 'Polish' },
+    { code: 'no', name: 'Norwegian' }, { code: 'da', name: 'Danish' }
+  ];
+
+  // Built-in public domain fallback (used if data/catalog.json missing)
+  const FALLBACK_PUBLIC = [
+    {
+      id: 'pd-night-of-the-living-dead',
+      source: 'public', type: 'movie',
+      title: 'Night of the Living Dead',
+      year: 1968, rating: 7.8, language: 'en', country: 'US',
+      genres: ['Horror', 'Thriller'],
+      overview: 'A ragtag group barricade themselves in an old farmhouse to remain safe from a horde of flesh-eating ghouls.',
+      poster: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Night_of_the_Living_Dead_%281968%29_poster.jpg/500px-Night_of_the_Living_Dead_%281968%29_poster.jpg',
+      backdrop: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/Night_of_the_Living_Dead_-_title.jpg/1280px-Night_of_the_Living_Dead_-_title.jpg',
+      sources: [
+        { name: 'Internet Archive (MP4)', url: 'https://archive.org/download/night_of_the_living_dead/night_of_the_living_dead.mp4', type: 'mp4' },
+        { name: 'Internet Archive (alt)', url: 'https://archive.org/download/NightOfTheLivingDead1968/Night.Of.The.Living.Dead.1968.720p.mp4', type: 'mp4' }
+      ],
+      subtitles: [
+        { lang: 'en', label: 'English', url: 'subtitles/night-of-the-living-dead.en.vtt' }
+      ]
+    },
+    {
+      id: 'pd-his-girl-friday',
+      source: 'public', type: 'movie',
+      title: 'His Girl Friday',
+      year: 1940, rating: 7.8, language: 'en', country: 'US',
+      genres: ['Comedy', 'Romance', 'Drama'],
+      overview: 'A newspaper editor uses every trick in the book to keep his ace reporter ex-wife from remarrying.',
+      poster: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/His_Girl_Friday_poster.jpg/500px-His_Girl_Friday_poster.jpg',
+      backdrop: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/His_Girl_Friday_poster.jpg/1280px-His_Girl_Friday_poster.jpg',
+      sources: [
+        { name: 'Internet Archive (MP4)', url: 'https://archive.org/download/his_girl_friday/his_girl_friday.mp4', type: 'mp4' }
+      ],
+      subtitles: []
+    },
+    {
+      id: 'pd-the-general',
+      source: 'public', type: 'movie',
+      title: 'The General',
+      year: 1926, rating: 8.1, language: 'en', country: 'US',
+      genres: ['Comedy', 'Action', 'Adventure'],
+      overview: 'During the American Civil War, a railroad engineer pursues his stolen locomotive across enemy lines.',
+      poster: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/The_General_poster.jpg/500px-The_General_poster.jpg',
+      backdrop: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/The_General_%281926%29_-_Keaton.jpg/1280px-The_General_%281926%29_-_Keaton.jpg',
+      sources: [
+        { name: 'Internet Archive (MP4)', url: 'https://archive.org/download/TheGeneral1926/TheGeneral.mp4', type: 'mp4' }
+      ],
+      subtitles: []
+    },
+    {
+      id: 'pd-charade',
+      source: 'public', type: 'movie',
+      title: 'Charade',
+      year: 1963, rating: 7.9, language: 'en', country: 'US',
+      genres: ['Mystery', 'Romance', 'Thriller'],
+      overview: 'A woman in Paris is pursued by several men who want a fortune her murdered husband had stolen.',
+      poster: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0b/Charade_movieposter.jpg/500px-Charade_movieposter.jpg',
+      backdrop: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0b/Charade_movieposter.jpg/1280px-Charade_movieposter.jpg',
+      sources: [
+        { name: 'Internet Archive (MP4)', url: 'https://archive.org/download/Charade1963/Charade.mp4', type: 'mp4' }
+      ],
+      subtitles: []
+    },
+    {
+      id: 'pd-plan-9',
+      source: 'public', type: 'movie',
+      title: 'Plan 9 from Outer Space',
+      year: 1959, rating: 4.0, language: 'en', country: 'US',
+      genres: ['Science Fiction', 'Horror'],
+      overview: 'Aliens resurrect the dead to stop humanity from creating a doomsday weapon.',
+      poster: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/Plan_9_Alternative_poster.jpg/500px-Plan_9_Alternative_poster.jpg',
+      backdrop: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/Plan_9_Alternative_poster.jpg/1280px-Plan_9_Alternative_poster.jpg',
+      sources: [
+        { name: 'Internet Archive (MP4)', url: 'https://archive.org/download/Plan_9_from_Outer_Space_1959/Plan_9_from_Outer_Space_1959.mp4', type: 'mp4' }
+      ],
+      subtitles: []
+    },
+    {
+      id: 'pd-nosferatu',
+      source: 'public', type: 'movie',
+      title: 'Nosferatu',
+      year: 1922, rating: 7.9, language: 'de', country: 'DE',
+      genres: ['Horror', 'Fantasy'],
+      overview: 'The mysterious Count Orlok summons a land agent to his remote castle, unleashing a plague of terror.',
+      poster: 'https://upload.wikimedia.org/wikipedia/en/thumb/4/45/NosferatuPoster.jpg/500px-NosferatuPoster.jpg',
+      backdrop: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Nosferatu_%281922%29_-_Orlok_shadow.jpg/1280px-Nosferatu_%281922%29_-_Orlok_shadow.jpg',
+      sources: [
+        { name: 'Internet Archive (MP4)', url: 'https://archive.org/download/Nosferatu_most_complete_version_93_mins./Nosferatu_1922.mp4', type: 'mp4' }
+      ],
+      subtitles: []
+    },
+    {
+      id: 'pd-metropolis',
+      source: 'public', type: 'movie',
+      title: 'Metropolis',
+      year: 1927, rating: 8.3, language: 'de', country: 'DE',
+      genres: ['Science Fiction', 'Drama'],
+      overview: 'In a futuristic city sharply divided between the working class and the city planners, a young man falls for a prophet who predicts a mediator.',
+      poster: 'https://upload.wikimedia.org/wikipedia/en/thumb/9/9f/Metropolis_%281927_film%29.jpg/500px-Metropolis_%281927_film%29.jpg',
+      backdrop: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/06/Metropolis_%281927%29_-_Maria.jpg/1280px-Metropolis_%281927%29_-_Maria.jpg',
+      sources: [
+        { name: 'Internet Archive (MP4)', url: 'https://archive.org/download/Metropolis_63/Metropolis.mp4', type: 'mp4' }
+      ],
+      subtitles: []
+    },
+    {
+      id: 'pd-sita-sings-the-blues',
+      source: 'public', type: 'movie',
+      title: 'Sita Sings the Blues',
+      year: 2008, rating: 7.6, language: 'en', country: 'US',
+      genres: ['Animation', 'Musical', 'Romance'],
+      overview: 'An animated retelling of the Ramayana set to 1920s jazz vocals, interwoven with a modern breakup story.',
+      poster: 'https://upload.wikimedia.org/wikipedia/en/thumb/4/4e/Sita_STB_Poster.png/500px-Sita_STB_Poster.png',
+      backdrop: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Sita_Sings_the_Blues_-_screencap.png/1280px-Sita_Sings_the_Blues_-_screencap.png',
+      sources: [
+        { name: 'Internet Archive (HD)', url: 'https://archive.org/download/Sita_Sings_the_Blues/Sita_Sings_the_Blues_HD.mp4', type: 'mp4' }
+      ],
+      subtitles: []
+    },
+    {
+      id: 'pd-voyage-to-the-moon',
+      source: 'public', type: 'movie',
+      title: 'A Trip to the Moon',
+      year: 1902, rating: 8.2, language: 'fr', country: 'FR',
+      genres: ['Science Fiction', 'Adventure', 'Fantasy'],
+      overview: 'A group of astronomers go on an expedition to the Moon in this pioneering silent film.',
+      poster: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/04/Le_Voyage_dans_la_lune.jpg/500px-Le_Voyage_dans_la_lune.jpg',
+      backdrop: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/04/Le_Voyage_dans_la_lune.jpg/1280px-Le_Voyage_dans_la_lune.jpg',
+      sources: [
+        { name: 'Internet Archive (MP4)', url: 'https://archive.org/download/Levoyagedanslalune/A_Trip_to_the_Moon.mp4', type: 'mp4' }
+      ],
+      subtitles: []
+    },
+    {
+      id: 'pd-steamboat-bill-jr',
+      source: 'public', type: 'movie',
+      title: 'Steamboat Bill, Jr.',
+      year: 1928, rating: 7.8, language: 'en', country: 'US',
+      genres: ['Comedy', 'Action', 'Drama'],
+      overview: 'The effete son of a cantankerous riverboat captain comes to join his father\'s crew.',
+      poster: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Steamboat_Bill_Jr_poster.jpg/500px-Steamboat_Bill_Jr_poster.jpg',
+      backdrop: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Steamboat_Bill_Jr_poster.jpg/1280px-Steamboat_Bill_Jr_poster.jpg',
+      sources: [
+        { name: 'Internet Archive (MP4)', url: 'https://archive.org/download/SteamboatBillJr/Steamboat_Bill.Jr_512kb.mp4', type: 'mp4' }
+      ],
+      subtitles: []
+    },
+    {
+      id: 'pd-nasa-apollo-11',
+      source: 'public', type: 'documentary',
+      title: 'Apollo 11: Moon Landing (NASA)',
+      year: 1969, rating: 8.6, language: 'en', country: 'US',
+      genres: ['Documentary', 'History'],
+      overview: 'NASA footage documenting the Apollo 11 mission and the first Moon landing. Public domain (U.S. government work).',
+      poster: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/98/Aldrin_Apollo_11_original.jpg/500px-Aldrin_Apollo_11_original.jpg',
+      backdrop: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/98/Aldrin_Apollo_11_original.jpg/1280px-Aldrin_Apollo_11_original.jpg',
+      sources: [
+        { name: 'Internet Archive (NASA)', url: 'https://archive.org/download/Apollo11Moonwalk/Apollo11Moonwalk.mp4', type: 'mp4' }
+      ],
+      subtitles: []
+    },
+    {
+      id: 'pd-duck-and-cover',
+      source: 'public', type: 'documentary',
+      title: 'Duck and Cover',
+      year: 1951, rating: 6.2, language: 'en', country: 'US',
+      genres: ['Documentary', 'History'],
+      overview: 'A Cold War civil defense film showing schoolchildren how to protect themselves in case of nuclear attack.',
+      poster: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7d/Duck_and_cover.jpg/500px-Duck_and_cover.jpg',
+      backdrop: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7d/Duck_and_cover.jpg/1280px-Duck_and_cover.jpg',
+      sources: [
+        { name: 'Internet Archive (MP4)', url: 'https://archive.org/download/DuckandC1951/DuckandC1951.mp4', type: 'mp4' }
+      ],
+      subtitles: []
+    }
+  ];
+
+  // -------------------- State --------------------
+  const state = {
+    view: 'home',         // home | movies | tv | docs | public
+    sourceFilter: 'all',  // all | tmdb | public
+    region: '',
+    language: '',
+    genre: '',
+    query: '',
+    publicItems: [],
+    tmdbItems: [],
+    genres: [],           // {id,name}
+    heroItem: null,
+    currentItem: null
+  };
+
+  // -------------------- Helpers --------------------
+  const $ = (id) => document.getElementById(id);
+  const qsa = (sel, el = document) => Array.from(el.querySelectorAll(sel));
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function getKey() { return (localStorage.getItem(STORAGE_KEY) || '').trim(); }
+  function getMetaLang() { return (localStorage.getItem(STORAGE_LANG) || 'en-US').trim() || 'en-US'; }
+  function getCustomSources() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_CUSTOM) || '{}'); } catch { return {}; }
+  }
+  function setCustomSources(obj) { localStorage.setItem(STORAGE_CUSTOM, JSON.stringify(obj)); }
+  function customFor(id) { return getCustomSources()[id] || []; }
+  function addCustomSource(id, source) {
+    const all = getCustomSources();
+    if (!all[id]) all[id] = [];
+    all[id].push(source);
+    setCustomSources(all);
+  }
+
+  function langName(code) {
+    if (!code) return '';
+    const f = LANGUAGES.find(l => l.code === code.toLowerCase());
+    return f ? f.name : code.toUpperCase();
+  }
+  function countryName(code) {
+    if (!code) return '';
+    const f = REGIONS.find(r => r.code === code.toUpperCase());
+    return f ? f.name : code.toUpperCase();
+  }
+  function typeLabel(type) {
+    return type === 'tv' ? 'TV Series' : type === 'documentary' ? 'Documentary' : 'Movie';
+  }
+  function posterUrl(item) {
+    if (item.poster) {
+      if (item.poster.startsWith('http')) return item.poster;
+      return IMG + 'w500' + item.poster;
+    }
+    return '';
+  }
+  function backdropUrl(item) {
+    if (item.backdrop) {
+      if (item.backdrop.startsWith('http')) return item.backdrop;
+      return IMG + 'w1280' + item.backdrop;
+    }
+    if (item.poster && item.poster.startsWith('http')) return item.poster;
+    if (item.poster) return IMG + 'w1280' + item.poster;
+    return '';
+  }
+  function ratingStr(r) { return (r == null || isNaN(r)) ? '—' : Number(r).toFixed(1); }
+  function yearStr(y) { return y ? String(y) : '—'; }
+  function uid() { return 'c_' + Math.random().toString(36).slice(2, 9); }
+
+  function setStatus(msg, isError) {
+    const el = $('statusText');
+    el.textContent = msg;
+    el.style.color = isError ? '#f0a096' : '';
+  }
+
+  function debounce(fn, ms) {
+    let t; return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+  }
+
+  // -------------------- Data loading --------------------
+  async function loadPublicCatalog() {
+    try {
+      const res = await fetch('data/catalog.json', { cache: 'no-store' });
+      if (!res.ok) throw new Error('no catalog');
+      const data = await res.json();
+      const items = Array.isArray(data.items) ? data.items : (Array.isArray(data) ? data : []);
+      state.publicItems = normalizeItems(items, 'public');
+      $('lastUpdated').textContent = data.updatedAt ? formatDate(data.updatedAt) : 'bundled';
+      return true;
+    } catch (e) {
+      state.publicItems = normalizeItems(FALLBACK_PUBLIC, 'public');
+      $('lastUpdated').textContent = 'bundled (offline fallback)';
+      return false;
+    }
+  }
+
+  async function loadTmdbSnapshot() {
+    try {
+      const res = await fetch('data/tmdb_catalog.json', { cache: 'no-store' });
+      if (!res.ok) return false;
+      const data = await res.json();
+      const items = Array.isArray(data.items) ? data.items : [];
+      if (!items.length) return false;
+      state.tmdbItems = normalizeItems(items, 'tmdb');
+      if (data.updatedAt) $('lastUpdated').textContent = formatDate(data.updatedAt) + ' (TMDB snapshot)';
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function normalizeItems(items, defaultSource) {
+    return items.map(it => ({
+      id: it.id || (defaultSource === 'tmdb' ? `tmdb-${it.type || 'movie'}-${it.tmdbId}` : `pd-${uid()}`),
+      tmdbId: it.tmdbId || null,
+      source: it.source || defaultSource,
+      type: it.type || 'movie',
+      title: it.title || it.name || 'Untitled',
+      year: it.year || (it.release_date ? parseInt(it.release_date, 10) : (it.first_air_date ? parseInt(it.first_air_date, 10) : null)),
+      rating: it.rating != null ? it.rating : (it.vote_average != null ? it.vote_average : null),
+      language: (it.language || it.original_language || '').toLowerCase(),
+      country: (it.country || (it.origin_country && it.origin_country[0]) || '').toUpperCase(),
+      genres: Array.isArray(it.genres) ? it.genres.map(g => typeof g === 'string' ? g : g.name).filter(Boolean) : [],
+      overview: it.overview || '',
+      poster: it.poster || it.poster_path || '',
+      backdrop: it.backdrop || it.backdrop_path || '',
+      sources: Array.isArray(it.sources) ? it.sources : [],
+      subtitles: Array.isArray(it.subtitles) ? it.subtitles : []
+    }));
+  }
+
+  function formatDate(iso) {
+    try {
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return iso;
+      return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+    } catch { return iso; }
+  }
+
+  // -------------------- TMDB --------------------
+  async function tmdbFetch(path, params = {}) {
+    const key = getKey();
+    if (!key) throw new Error('NO_KEY');
+    const url = new URL(TMDB_BASE + path);
+    url.searchParams.set('api_key', key);
+    url.searchParams.set('language', getMetaLang());
+    Object.entries(params).forEach(([k, v]) => { if (v !== '' && v != null) url.searchParams.set(k, v); });
+    const res = await fetch(url.toString());
+    if (!res.ok) {
+      const txt = await res.text().catch(() => '');
+      throw new Error(`TMDB ${res.status}: ${txt.slice(0, 120)}`);
+    }
+    return res.json();
+  }
+
+  async function loadTmdbGenres() {
+    if (!getKey()) { state.genres = []; return; }
+    try {
+      const [mg, tg] = await Promise.all([
+        tmdbFetch('/genre/movie/list'),
+        tmdbFetch('/genre/tv/list')
+      ]);
+      const map = new Map();
+      [...(mg.genres || []), ...(tg.genres || [])].forEach(g => map.set(g.id, g.name));
+      // also keep a name->id reverse not needed; store as names for filter
+      state.genres = Array.from(map.entries()).map(([id, name]) => ({ id, name })).sort((a,b)=>a.name.localeCompare(b.name));
+    } catch (e) {
+      console.warn('Genre load failed', e);
+      state.genres = [];
+    }
+  }
+
+  function buildDiscoverParams(type) {
+    const p = { sort_by: 'popularity.desc', page: '1', include_adult: 'false' };
+    if (state.language) p.with_original_language = state.language;
+    if (state.region) {
+      if (type === 'movie') p.region = state.region;
+      else p.watch_region = state.region; // best-effort for TV
+      p.with_origin_country = state.region;
+    }
+    if (state.genre) {
+      // genre is stored as name in select value; map to id
+      const g = state.genres.find(x => x.name === state.genre);
+      if (g) p.with_genres = String(g.id);
+    }
+    return p;
+  }
+
+  async function fetchTmdbCatalog(forceRefresh) {
+    const key = getKey();
+    if (!key) {
+      state.tmdbItems = loadTmdbCache() || [];
+      return { ok: false, reason: 'no_key' };
+    }
+    // use cache if fresh (< 6 hours) and not forced
+    if (!forceRefresh) {
+      const cached = loadTmdbCache();
+      const ts = Number(localStorage.getItem(STORAGE_TMDB_CACHE_TS) || 0);
+      if (cached && cached.length && (Date.now() - ts) < 6 * 3600 * 1000) {
+        state.tmdbItems = cached;
+        return { ok: true, cached: true };
+      }
+    }
+    setStatus('Loading TMDB catalog…');
+    try {
+      await loadTmdbGenres();
+      const [movies, tv, docs] = await Promise.all([
+        tmdbFetch('/discover/movie', buildDiscoverParams('movie')),
+        tmdbFetch('/discover/tv', buildDiscoverParams('tv')),
+        tmdbFetch('/discover/movie', { ...buildDiscoverParams('movie'), with_genres: genreIdForName('Documentary') || '99' })
+      ]);
+      const docItems = (docs.results || []).map(x => mapTmdb(x, 'documentary'));
+      const movieItems = (movies.results || []).map(x => mapTmdb(x, 'movie'));
+      // keep documentaries out of movie row duplication
+      const docIds = new Set(docItems.map(d => d.id));
+      const tvItems = (tv.results || []).map(x => mapTmdb(x, 'tv'));
+      // merge, unique by id
+      const merged = [];
+      const seen = new Set();
+      [...movieItems.filter(m => !docIds.has(m.id)), ...tvItems, ...docItems].forEach(it => {
+        if (seen.has(it.id)) return; seen.add(it.id); merged.push(it);
+      });
+      state.tmdbItems = merged;
+      saveTmdbCache(merged);
+      setStatus(`TMDB catalog loaded (${merged.length} titles).`);
+      return { ok: true, count: merged.length };
+    } catch (e) {
+      console.warn(e);
+      const cached = loadTmdbCache();
+      if (cached && cached.length) {
+        state.tmdbItems = cached;
+        setStatus('TMDB fetch failed; showing cached TMDB results. ' + e.message, true);
+        return { ok: false, reason: 'error_cached' };
+      }
+      state.tmdbItems = [];
+      if (e.message === 'NO_KEY') setStatus('Add your TMDB API key in Settings to load TMDB catalog.');
+      else setStatus('TMDB load failed: ' + e.message, true);
+      return { ok: false, reason: 'error' };
+    }
+  }
+
+  function genreIdForName(name) {
+    const g = state.genres.find(x => x.name.toLowerCase() === name.toLowerCase());
+    return g ? String(g.id) : null;
+  }
+
+  function mapTmdb(x, forcedType) {
+    const type = forcedType || (x.title ? 'movie' : 'tv');
+    const genreNames = (x.genre_ids || []).map(id => {
+      const g = state.genres.find(gg => gg.id === id);
+      return g ? g.name : null;
+    }).filter(Boolean);
+    return normalizeItems([{
+      id: `tmdb-${type}-${x.id}`,
+      tmdbId: x.id,
+      source: 'tmdb',
+      type,
+      title: x.title || x.name || 'Untitled',
+      year: (x.release_date || x.first_air_date || '').slice(0, 4) || null,
+      rating: x.vote_average,
+      language: x.original_language || '',
+      country: (x.origin_country && x.origin_country[0]) || '',
+      genres: genreNames,
+      overview: x.overview || '',
+      poster: x.poster_path || '',
+      backdrop: x.backdrop_path || '',
+      sources: [],
+      subtitles: []
+    }], 'tmdb')[0];
+  }
+
+  function saveTmdbCache(items) {
+    try {
+      localStorage.setItem(STORAGE_TMDB_CACHE, JSON.stringify(items));
+      localStorage.setItem(STORAGE_TMDB_CACHE_TS, String(Date.now()));
+    } catch (e) { /* quota */ }
+  }
+  function loadTmdbCache() {
+    try {
+      const raw = localStorage.getItem(STORAGE_TMDB_CACHE);
+      if (!raw) return null;
+      const items = JSON.parse(raw);
+      return Array.isArray(items) ? items : null;
+    } catch { return null; }
+  }
+
+  async function tmdbSearch(query) {
+    const key = getKey();
+    if (!key) { setStatus('Add a TMDB API key in Settings to search TMDB.', true); return []; }
+    setStatus(`Searching TMDB for "${query}"…`);
+    try {
+      const [m, t] = await Promise.all([
+        tmdbFetch('/search/multi', { query, page: '1', include_adult: 'false' }),
+        Promise.resolve(null)
+      ]);
+      const results = (m.results || [])
+        .filter(x => x.media_type === 'movie' || x.media_type === 'tv')
+        .map(x => mapTmdb(x, x.media_type === 'tv' ? 'tv' : 'movie'));
+      setStatus(`Found ${results.length} TMDB results for "${query}".`);
+      return results;
+    } catch (e) {
+      setStatus('TMDB search failed: ' + e.message, true);
+      return [];
+    }
+  }
+
+  // -------------------- Filtering / view --------------------
+  function allItems() {
+    const merged = [];
+    const seen = new Set();
+    const push = (it) => { if (!seen.has(it.id)) { seen.add(it.id); merged.push(it); } };
+    if (state.sourceFilter !== 'tmdb') state.publicItems.forEach(push);
+    if (state.sourceFilter !== 'public') state.tmdbItems.forEach(push);
+    return merged;
+  }
+
+  function filteredItems() {
+    let items = allItems();
+    if (state.view === 'movies') items = items.filter(i => i.type === 'movie');
+    else if (state.view === 'tv') items = items.filter(i => i.type === 'tv');
+    else if (state.view === 'docs') items = items.filter(i => i.type === 'documentary');
+    else if (state.view === 'public') items = items.filter(i => i.source === 'public');
+
+    if (state.region) items = items.filter(i => !i.country || i.country === state.region);
+    if (state.language) items = items.filter(i => !i.language || i.language === state.language.toLowerCase());
+    if (state.genre) items = items.filter(i => (i.genres || []).some(g => g.toLowerCase() === state.genre.toLowerCase()));
+    if (state.query) {
+      const q = state.query.toLowerCase();
+      items = items.filter(i =>
+        (i.title || '').toLowerCase().includes(q) ||
+        (i.overview || '').toLowerCase().includes(q) ||
+        (i.genres || []).some(g => g.toLowerCase().includes(q))
+      );
+    }
+    return items;
+  }
+
+  function groupRows(items) {
+    if (state.query) return [{ title: `Results for "${state.query}"`, items }];
+    if (state.view === 'movies') return [{ title: 'Movies', items }];
+    if (state.view === 'tv') return [{ title: 'TV Series', items }];
+    if (state.view === 'docs') return [{ title: 'Documentaries', items }];
+    if (state.view === 'public') return [{ title: 'Public Domain Collection', items }];
+
+    const rows = [];
+    const pub = items.filter(i => i.source === 'public');
+    const movies = items.filter(i => i.type === 'movie');
+    const tv = items.filter(i => i.type === 'tv');
+    const docs = items.filter(i => i.type === 'documentary');
+    if (pub.length) rows.push({ title: 'Free to Watch — Public Domain', items: pub.slice(0, 18) });
+    if (movies.length) rows.push({ title: 'Movies', items: movies.slice(0, 18) });
+    if (tv.length) rows.push({ title: 'TV Series', items: tv.slice(0, 18) });
+    if (docs.length) rows.push({ title: 'Documentaries', items: docs.slice(0, 18) });
+    return rows.length ? rows : [{ title: 'Catalog', items }];
+  }
+
+  // -------------------- Render --------------------
+  function render() {
+    renderGenreSelect();
+    const items = filteredItems();
+    const rows = groupRows(items);
+    const container = $('rows');
+    container.innerHTML = '';
+
+    if (!items.length) {
+      container.innerHTML = `
+        <div class="row">
+          <div class="empty-state">
+            <h3>No titles found</h3>
+            <p>${getKey() ? 'Try a different filter, or search for a title.' : 'You are seeing the public-domain collection. Add your TMDB API key in Settings to browse TMDB movies, TV series, and documentaries from many countries.'}</p>
+          </div>
+        </div>`;
+      renderHero(null);
+      return;
+    }
+
+    rows.forEach((row, idx) => {
+      const rowEl = document.createElement('section');
+      rowEl.className = 'row';
+      rowEl.innerHTML = `
+        <div class="row-header">
+          <h2 class="row-title">${esc(row.title)}</h2>
+          <span class="row-count">${row.items.length} titles</span>
+        </div>
+        <div class="row-scroller">
+          ${row.items.map((item, i) => cardHtml(item, idx * 20 + i)).join('')}
+        </div>`;
+      container.appendChild(rowEl);
+    });
+
+    // wire card clicks
+    qsa('.card', container).forEach(card => {
+      card.addEventListener('click', () => {
+        const id = card.getAttribute('data-id');
+        const item = allItems().find(x => x.id === id);
+        if (item) openPlayer(item);
+      });
+    });
+
+    // hero pick
+    const heroPick = pickHero(items);
+    renderHero(heroPick);
+  }
+
+  function cardHtml(item, animIndex) {
+    const p = posterUrl(item);
+    const delay = Math.min(animIndex * 18, 400);
+    const badgeClass = item.source === 'public' ? 'pd' : '';
+    const badgeLabel = item.source === 'public' ? 'PUBLIC DOMAIN' : 'TMDB';
+    const metaBits = [typeLabel(item.type), yearStr(item.year)];
+    const lang = item.language ? langName(item.language) : '';
+    return `
+      <article class="card" data-id="${esc(item.id)}" style="animation-delay:${delay}ms" title="${esc(item.title)}">
+        ${p
+          ? `<img class="card-poster" src="${esc(p)}" alt="${esc(item.title)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
+          : ''}
+        <div class="card-poster-fallback" style="${p ? 'display:none' : ''}"><span>${esc(item.title)}</span></div>
+        <span class="card-badge ${badgeClass}">${badgeLabel}</span>
+        <button class="card-play" aria-label="Play">▶</button>
+        <div class="card-body">
+          <h3 class="card-title">${esc(item.title)}</h3>
+          <div class="card-meta">
+            <span>${esc(metaBits[0])}</span>
+            <span class="dot"></span>
+            <span>${esc(metaBits[1])}</span>
+            ${lang ? `<span class="dot"></span><span>${esc(lang)}</span>` : ''}
+            ${item.rating ? `<span class="dot"></span><span class="card-rating">★ ${esc(ratingStr(item.rating))}</span>` : ''}
+          </div>
+        </div>
+      </article>`;
+  }
+
+  function pickHero(items) {
+    if (state.heroItem && items.find(i => i.id === state.heroItem.id)) return state.heroItem;
+    // prefer public-domain with backdrop, else first with backdrop
+    const withBackdrop = items.filter(i => backdropUrl(i));
+    const pub = withBackdrop.find(i => i.source === 'public') || withBackdrop[0];
+    return pub || items[0] || null;
+  }
+
+  function renderHero(item) {
+    state.heroItem = item;
+    const bg = $('heroBg');
+    if (!item) {
+      bg.style.backgroundImage = '';
+      $('heroTitle').textContent = 'Chole CholoChitro';
+      $('heroMeta').textContent = 'Movies • TV Series • Documentaries • Many regions & languages';
+      $('heroDesc').textContent = 'Add your TMDB API key in Settings to explore global catalogs. Public-domain titles are ready to play.';
+      $('heroPlayBtn').onclick = () => openSettings();
+      $('heroInfoBtn').onclick = () => openSettings();
+      return;
+    }
+    const b = backdropUrl(item);
+    bg.style.backgroundImage = b ? `url('${b.replace(/'/g, "%27")}')` : '';
+    $('heroTitle').textContent = item.title;
+    const metaParts = [typeLabel(item.type), yearStr(item.year), item.language ? langName(item.language) : '', item.country ? countryName(item.country) : '', item.rating ? ('★ ' + ratingStr(item.rating)) : ''].filter(Boolean);
+    $('heroMeta').textContent = metaParts.join(' • ');
+    $('heroDesc').textContent = item.overview || 'No description available.';
+    $('heroPlayBtn').onclick = () => openPlayer(item);
+    $('heroInfoBtn').onclick = () => openPlayer(item);
+  }
+
+  function renderGenreSelect() {
+    const sel = $('genreSelect');
+    const current = state.genre;
+    // collect genres from loaded items + tmdb genre list
+    const names = new Set();
+    state.genres.forEach(g => names.add(g.name));
+    allItems().forEach(i => (i.genres || []).forEach(g => names.add(g)));
+    const sorted = Array.from(names).sort((a,b) => a.localeCompare(b));
+    const options = ['<option value="">All genres</option>'].concat(sorted.map(n => `<option value="${esc(n)}"${n===current?' selected':''}>${esc(n)}</option>`));
+    sel.innerHTML = options.join('');
+  }
+
+  // -------------------- Free / legal auto-search --------------------
+  async function searchInternetArchive(title, year) {
+    // Free public-domain source search (Internet Archive advancedsearch + metadata API)
+    const q = `title:("${title}") AND mediatype:(movies)`;
+    const u = new URL('https://archive.org/advancedsearch.php');
+    u.searchParams.set('q', q);
+    u.searchParams.append('fl[]', 'identifier');
+    u.searchParams.append('fl[]', 'title');
+    u.searchParams.append('fl[]', 'year');
+    u.searchParams.append('fl[]', 'mediatype');
+    u.searchParams.append('fl[]', 'publicdate');
+    u.searchParams.set('rows', '5');
+    u.searchParams.set('page', '1');
+    u.searchParams.set('output', 'json');
+    const res = await fetch(u.toString());
+    if (!res.ok) throw new Error('Internet Archive search failed');
+    const data = await res.json();
+    const docs = (data.response && data.response.docs) ? data.response.docs : [];
+    // score by year match / title similarity
+    const norm = (x) => String(x||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+    const nt = norm(title);
+    const scored = docs.map(d => {
+      let score = 0;
+      const dt = norm(d.title);
+      if (dt === nt) score += 5;
+      else if (dt.includes(nt) || nt.includes(dt)) score += 3;
+      if (year && String(d.year) === String(year)) score += 3;
+      return { ...d, _score: score };
+    }).sort((a,b)=>b._score-a._score);
+    const top = scored.slice(0,3);
+    const out = [];
+    for (const d of top) {
+      const files = await fetchArchiveFiles(d.identifier);
+      files.forEach(f => out.push({
+        name: `Internet Archive: ${d.title || d.identifier}${f.label ? ' ('+f.label+')' : ''}`,
+        url: f.url,
+        type: f.type,
+        page: `https://archive.org/details/${encodeURIComponent(d.identifier)}`,
+        source: 'archive'
+      }));
+    }
+    return out;
+  }
+
+  async function fetchArchiveFiles(identifier) {
+    const res = await fetch(`https://archive.org/metadata/${encodeURIComponent(identifier)}`);
+    if (!res.ok) return [];
+    const data = await res.json();
+    const files = Array.isArray(data.files) ? data.files : [];
+    // prefer mp4/h264, then mpeg4; avoid huge originals when smaller exists
+    const candidates = files.filter(f => {
+      const name = (f.name || '').toLowerCase();
+      const fmt = (f.format || '').toLowerCase();
+      return (name.endsWith('.mp4') || fmt.includes('h.264') || fmt.includes('mpeg4')) && !name.endsWith('.ia.mp4');
+    });
+    // pick up to 2
+    const picked = candidates.slice(0, 2);
+    return picked.map(f => ({
+      url: `https://archive.org/download/${encodeURIComponent(identifier)}/${encodeURIComponent(f.name)}`,
+      type: 'mp4',
+      label: f.height ? `${f.height}p` : (f.format || '')
+    }));
+  }
+
+  async function fetchTmdbWatchProviders(item) {
+    const key = getKey();
+    if (!key || !item.tmdbId) return { link: '', groups: [] };
+    const type = item.type === 'tv' ? 'tv' : 'movie';
+    const data = await tmdbFetch(`/${type}/${item.tmdbId}/watch/providers`, {});
+    const region = (state.region || item.country || 'US').toUpperCase();
+    const results = data.results || {};
+    const entry = results[region] || results['US'] || results[Object.keys(results)[0]];
+    if (!entry) return { link: '', groups: [] };
+    const groups = [];
+    const mapGroup = (label, arr) => (arr || []).map(p => ({ label, name: p.provider_name, logo: p.logo_path }));
+    groups.push(...mapGroup('Stream (subscription)', entry.flatrate));
+    groups.push(...mapGroup('Free (ads)', entry.ads));
+    groups.push(...mapGroup('Free', entry.free));
+    groups.push(...mapGroup('Rent', entry.rent));
+    groups.push(...mapGroup('Buy', entry.buy));
+    return { link: entry.link || '', groups };
+  }
+
+  async function autoSearchSourcesForItem(item) {
+    const container = $('providerResults');
+    const note = $('providerNote');
+    container.innerHTML = '<div class="provider-empty">Searching…</div>';
+    note.textContent = 'Searching TMDB watch providers and Internet Archive…';
+
+    const tasks = [];
+    // TMDB providers
+    tasks.push((async () => {
+      try { return { kind: 'tmdb', data: await fetchTmdbWatchProviders(item) }; }
+      catch (e) { return { kind: 'tmdb', error: e }; }
+    })());
+    // Internet Archive (free playable sources) - useful for public domain / any title
+    tasks.push((async () => {
+      try { return { kind: 'archive', data: await searchInternetArchive(item.title, item.year) }; }
+      catch (e) { return { kind: 'archive', error: e }; }
+    })());
+
+    const results = await Promise.all(tasks);
+    const tmdbRes = results.find(r => r.kind === 'tmdb');
+    const archRes = results.find(r => r.kind === 'archive');
+
+    container.innerHTML = '';
+    let any = false;
+
+    // Render TMDB providers (links, legal)
+    if (tmdbRes && tmdbRes.data && tmdbRes.data.groups && tmdbRes.data.groups.length) {
+      any = true;
+      const title = document.createElement('div');
+      title.className = 'provider-group-title';
+      title.textContent = 'Official providers (TMDB / JustWatch)';
+      container.appendChild(title);
+      const shown = tmdbRes.data.groups.slice(0, 12);
+      shown.forEach(p => {
+        const row = document.createElement('div');
+        row.className = 'provider-item';
+        row.innerHTML = `<div><div class="pname">${esc(p.name)}</div><div class="pmeta">${esc(p.label)}</div></div>
+          <div class="pactions">${tmdbRes.data.link ? `<a class="provider-link" href="${esc(tmdbRes.data.link)}" target="_blank" rel="noopener">Open</a>` : ''}</div>`;
+        container.appendChild(row);
+      });
+    } else if (tmdbRes && tmdbRes.error) {
+      const msg = tmdbRes.error.message === 'NO_KEY' ? 'TMDB key not set (add in Settings for provider lookup).' : ('TMDB providers: ' + tmdbRes.error.message);
+      const div = document.createElement('div'); div.className = 'provider-empty'; div.textContent = msg; container.appendChild(div);
+    } else if (item.source === 'tmdb') {
+      const div = document.createElement('div'); div.className = 'provider-empty'; div.textContent = 'No TMDB provider listing found for this region.'; container.appendChild(div);
+    }
+
+    // Render Internet Archive playable sources (free)
+    if (archRes && archRes.data && archRes.data.length) {
+      any = true;
+      const title = document.createElement('div');
+      title.className = 'provider-group-title';
+      title.textContent = 'Free playable sources (Internet Archive)';
+      container.appendChild(title);
+      archRes.data.forEach(src => {
+        const row = document.createElement('div');
+        row.className = 'provider-item';
+        row.innerHTML = `<div><div class="pname">${esc(src.name)}</div><div class="pmeta">Free/public media file</div></div>
+          <div class="pactions">
+            <a class="provider-link" href="${esc(src.page)}" target="_blank" rel="noopener">Page</a>
+            <button class="provider-link" data-add-url="${esc(src.url)}" data-add-name="${esc(src.name)}">Add & Play</button>
+          </div>`;
+        container.appendChild(row);
+      });
+      // wire add buttons
+      qsa('[data-add-url]', container).forEach(btn => {
+        btn.addEventListener('click', () => {
+          const url = btn.getAttribute('data-add-url');
+          const name = btn.getAttribute('data-add-name') || 'Internet Archive';
+          if (!url || !state.currentItem) return;
+          const exists = getSourcesFor(state.currentItem).some(s => s.url === url);
+          if (!exists) addCustomSource(state.currentItem.id, { name, url, type: url.includes('.m3u8') ? 'hls' : 'mp4' });
+          buildServerSelect(state.currentItem);
+          const sources = getSourcesFor(state.currentItem);
+          const idx = sources.findIndex(s => s.url === url);
+          $('serverSelect').value = String(idx >= 0 ? idx : sources.length - 1);
+          loadSelectedSource();
+          setStatus('Free Internet Archive source added and loaded.');
+        });
+      });
+    } else if (archRes && archRes.error) {
+      const div = document.createElement('div'); div.className = 'provider-empty'; div.textContent = 'Internet Archive search failed (network/CORS): ' + archRes.error.message; container.appendChild(div);
+    } else {
+      const div = document.createElement('div'); div.className = 'provider-empty'; div.textContent = 'No free Internet Archive playable file found for this exact title.'; container.appendChild(div);
+    }
+
+    note.textContent = any ? 'Results found. Provider links open official services; Archive sources can be added as free playable servers.' : 'No results. Try another region or add your TMDB key in Settings.';
+  }
+
+  // -------------------- Player --------------------
+  function openPlayer(item) {
+    state.currentItem = item;
+    $('playerEyebrow').textContent = item.source === 'public' ? 'PUBLIC DOMAIN' : 'TMDB CATALOG';
+    $('playerTitle').textContent = item.title;
+    const subParts = [typeLabel(item.type), yearStr(item.year), item.language ? langName(item.language) : '', item.country ? countryName(item.country) : ''].filter(Boolean);
+    $('playerSub').textContent = subParts.join(' • ');
+    $('playerOverview').textContent = item.overview || 'No description available for this title.';
+
+    const poster = $('playerPoster');
+    const p = posterUrl(item);
+    if (p) { poster.src = p; poster.alt = item.title; poster.classList.remove('hide'); }
+    else { poster.removeAttribute('src'); poster.classList.add('hide'); }
+
+    // meta list
+    const meta = $('playerMetaList');
+    const rows = [
+      ['Type', typeLabel(item.type)],
+      ['Year', yearStr(item.year)],
+      ['Language', item.language ? langName(item.language) : '—'],
+      ['Country', item.country ? countryName(item.country) : '—'],
+      ['Genres', (item.genres && item.genres.length) ? item.genres.join(', ') : '—'],
+      ['Rating', item.rating ? ('★ ' + ratingStr(item.rating)) : '—'],
+      ['Source', item.source === 'public' ? 'Public domain (free to play)' : 'TMDB metadata (BYOK)']
+    ];
+    meta.innerHTML = rows.map(([k,v]) => `<div class="meta-item"><span>${esc(k)}</span><strong>${esc(v)}</strong></div>`).join('');
+
+    buildServerSelect(item);
+    buildSubtitleSelect(item);
+    loadSelectedSource();
+
+    $('playerModal').classList.remove('hidden');
+    $('playerModal').setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+
+    // Auto-search legal/free sources
+    autoSearchSourcesForItem(item);
+  }
+
+  function closePlayer() {
+    const v = $('video');
+    destroyHls();
+    v.pause();
+    v.removeAttribute('src');
+    v.load();
+    $('playerModal').classList.add('hidden');
+    $('playerModal').setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+    state.currentItem = null;
+  }
+
+  function getSourcesFor(item) {
+    const base = Array.isArray(item.sources) ? item.sources.map(s => ({ ...s, origin: 'catalog' })) : [];
+    const custom = customFor(item.id).map(s => ({ ...s, origin: 'custom' }));
+    return [...base, ...custom];
+  }
+
+  function buildServerSelect(item) {
+    const sel = $('serverSelect');
+    const sources = getSourcesFor(item);
+    sel.innerHTML = '';
+    if (!sources.length) {
+      const opt = document.createElement('option');
+      opt.value = '';
+      opt.textContent = 'No source available — add a URL below';
+      sel.appendChild(opt);
+      sel.disabled = true;
+      return;
+    }
+    sel.disabled = false;
+    sources.forEach((s, idx) => {
+      const opt = document.createElement('option');
+      opt.value = String(idx);
+      const label = s.name || `Server ${idx + 1}`;
+      opt.textContent = s.origin === 'custom' ? `${label} (custom)` : label;
+      sel.appendChild(opt);
+    });
+    // default to first
+    sel.value = '0';
+  }
+
+  function buildSubtitleSelect(item) {
+    const sel = $('subtitleSelect');
+    const subs = Array.isArray(item.subtitles) ? item.subtitles : [];
+    sel.innerHTML = '<option value="">Off</option>';
+    subs.forEach((s, idx) => {
+      const opt = document.createElement('option');
+      opt.value = String(idx);
+      opt.textContent = s.label || langName(s.lang) || s.lang || `Subtitle ${idx+1}`;
+      opt.dataset.url = s.url || '';
+      opt.dataset.lang = s.lang || 'en';
+      sel.appendChild(opt);
+    });
+    if (subs.length > 0) sel.value = '0'; // default to first subtitle
+  }
+
+  let hlsInstance = null;
+  function destroyHls() {
+    if (hlsInstance) { try { hlsInstance.destroy(); } catch(e) {} hlsInstance = null; }
+  }
+
+  function loadSelectedSource() {
+    const item = state.currentItem;
+    if (!item) return;
+    const sources = getSourcesFor(item);
+    const sel = $('serverSelect');
+    const idx = parseInt(sel.value, 10);
+    const video = $('video');
+    const empty = $('videoEmpty');
+
+    if (!sources.length || isNaN(idx) || !sources[idx]) {
+      destroyHls();
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+      empty.classList.add('show');
+      return;
+    }
+    const src = sources[idx];
+    empty.classList.remove('show');
+    const currentTime = video.currentTime || 0;
+    const wasPlaying = !video.paused;
+    destroyHls();
+    video.pause();
+
+    const url = src.url;
+    const isHls = /\.m3u8(\?|#|$)/i.test(url) || (src.type === 'hls');
+    const canNativeHls = video.canPlayType('application/vnd.apple.mpegurl');
+
+    if (isHls && !canNativeHls && window.Hls && window.Hls.isSupported()) {
+      hlsInstance = new window.Hls({ enableWorker: true });
+      hlsInstance.loadSource(url);
+      hlsInstance.attachMedia(video);
+      hlsInstance.on(window.Hls.Events.MANIFEST_PARSED, () => {
+        if (wasPlaying) video.play().catch(() => {});
+      });
+      hlsInstance.on(window.Hls.Events.ERROR, (evt, data) => {
+        if (data && data.fatal) setStatus('HLS playback error: ' + (data.details || 'fatal'), true);
+      });
+    } else {
+      video.src = url;
+      video.load();
+      video.addEventListener('loadedmetadata', function once() {
+        video.removeEventListener('loadedmetadata', once);
+        if (currentTime > 0 && isFinite(currentTime)) {
+          try { video.currentTime = currentTime; } catch (e) {}
+        }
+        if (wasPlaying) video.play().catch(() => {});
+      });
+    }
+    applySubtitle();
+  }
+
+  function applySubtitle() {
+    const item = state.currentItem;
+    if (!item) return;
+    const sel = $('subtitleSelect');
+    const video = $('video');
+    // remove existing dynamic tracks
+    qsa('track[data-dynamic="1"]', video).forEach(t => t.remove());
+    // also disable the static one
+    const staticTrack = $('subtitleTrack');
+    staticTrack.removeAttribute('src');
+    staticTrack.src = '';
+
+    const val = sel.value;
+    if (val === '' || val == null) {
+      // turn off all tracks
+      for (let i = 0; i < video.textTracks.length; i++) video.textTracks[i].mode = 'disabled';
+      return;
+    }
+    const subs = Array.isArray(item.subtitles) ? item.subtitles : [];
+    const sub = subs[parseInt(val, 10)];
+    if (!sub || !sub.url) {
+      for (let i = 0; i < video.textTracks.length; i++) video.textTracks[i].mode = 'disabled';
+      return;
+    }
+    const track = document.createElement('track');
+    track.kind = 'subtitles';
+    track.label = sub.label || langName(sub.lang) || 'Subtitles';
+    track.srclang = sub.lang || 'en';
+    track.src = sub.url;
+    track.default = true;
+    track.setAttribute('data-dynamic', '1');
+    track.addEventListener('load', () => {
+      for (let i = 0; i < video.textTracks.length; i++) {
+        video.textTracks[i].mode = (video.textTracks[i].language === track.srclang || video.textTracks[i].label === track.label) ? 'showing' : 'disabled';
+      }
+    });
+    video.appendChild(track);
+    // also try to enable after a tick
+    setTimeout(() => {
+      for (let i = 0; i < video.textTracks.length; i++) {
+        const t = video.textTracks[i];
+        t.mode = (t.label === track.label) ? 'showing' : 'disabled';
+      }
+    }, 300);
+  }
+
+  // -------------------- Settings --------------------
+  function openSettings() {
+    $('tmdbKeyInput').value = getKey();
+    $('tmdbLangInput').value = getMetaLang();
+    $('settingsStatus').textContent = '';
+    $('settingsStatus').className = 'settings-status';
+    $('settingsModal').classList.remove('hidden');
+    $('settingsModal').setAttribute('aria-hidden', 'false');
+  }
+  function closeSettings() {
+    $('settingsModal').classList.add('hidden');
+    $('settingsModal').setAttribute('aria-hidden', 'true');
+  }
+  function setSettingsStatus(msg, err) {
+    const el = $('settingsStatus');
+    el.textContent = msg;
+    el.className = 'settings-status' + (err ? ' error' : '');
+  }
+
+  async function saveSettings() {
+    const key = $('tmdbKeyInput').value.trim();
+    const lang = $('tmdbLangInput').value.trim() || 'en-US';
+    if (key) localStorage.setItem(STORAGE_KEY, key);
+    else localStorage.removeItem(STORAGE_KEY);
+    localStorage.setItem(STORAGE_LANG, lang);
+    setSettingsStatus('Settings saved. Loading TMDB catalog…');
+    await fetchTmdbCatalog(true);
+    render();
+    if (getKey()) setSettingsStatus('Saved. TMDB catalog refreshed.');
+    else setSettingsStatus('Saved. TMDB key cleared — showing public-domain catalog only.');
+  }
+
+  async function clearSettings() {
+    localStorage.removeItem(STORAGE_KEY);
+    $('tmdbKeyInput').value = '';
+    state.tmdbItems = [];
+    localStorage.removeItem(STORAGE_TMDB_CACHE);
+    localStorage.removeItem(STORAGE_TMDB_CACHE_TS);
+    render();
+    setSettingsStatus('TMDB key cleared.');
+    setStatus('TMDB key cleared. Showing public-domain catalog.');
+  }
+
+  // -------------------- Events --------------------
+  function bindEvents() {
+    // nav
+    qsa('.nav-btn[data-view]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        qsa('.nav-btn[data-view]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.view = btn.getAttribute('data-view');
+        render();
+        window.scrollTo({ top: document.querySelector('.filters').offsetTop - 70, behavior: 'smooth' });
+      });
+    });
+    $('brandHome').addEventListener('click', () => {
+      state.view = 'home';
+      qsa('.nav-btn[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === 'home'));
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    // filters
+    $('regionSelect').addEventListener('change', async (e) => {
+      state.region = e.target.value;
+      if (getKey()) { await fetchTmdbCatalog(true); }
+      render();
+    });
+    $('languageSelect').addEventListener('change', async (e) => {
+      state.language = e.target.value;
+      if (getKey()) { await fetchTmdbCatalog(true); }
+      render();
+    });
+    $('genreSelect').addEventListener('change', (e) => {
+      state.genre = e.target.value;
+      render();
+    });
+    qsa('.pill[data-source]').forEach(pill => {
+      pill.addEventListener('click', () => {
+        qsa('.pill[data-source]').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        state.sourceFilter = pill.getAttribute('data-source');
+        render();
+      });
+    });
+
+    // search
+    const onSearch = debounce(async (value) => {
+      const q = value.trim();
+      state.query = q;
+      if (q.length >= 2 && getKey()) {
+        // search TMDB and merge results in
+        const results = await tmdbSearch(q);
+        // merge into tmdbItems (keep existing too)
+        const seen = new Set(state.tmdbItems.map(i => i.id));
+        results.forEach(r => { if (!seen.has(r.id)) { seen.add(r.id); state.tmdbItems.push(r); } });
+      } else if (!q) {
+        setStatus(getKey() ? 'Ready.' : 'Showing public-domain catalog. Add TMDB key in Settings for more.');
+      }
+      render();
+    }, 450);
+    $('searchInput').addEventListener('input', (e) => onSearch(e.target.value));
+    $('searchInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.target.value = ''; state.query = ''; render(); }
+    });
+
+    // player
+    $('playerClose').addEventListener('click', closePlayer);
+    $('playerBackdrop').addEventListener('click', closePlayer);
+    $('serverSelect').addEventListener('change', loadSelectedSource);
+    $('subtitleSelect').addEventListener('change', applySubtitle);
+    $('addUrlBtn').addEventListener('click', addCustomUrl);
+    $('customUrlInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') addCustomUrl(); });
+    $('refreshProvidersBtn').addEventListener('click', () => { if (state.currentItem) autoSearchSourcesForItem(state.currentItem); });
+
+    // settings
+    $('settingsBtn').addEventListener('click', openSettings);
+    $('settingsClose').addEventListener('click', closeSettings);
+    $('settingsBackdrop').addEventListener('click', closeSettings);
+    $('saveSettingsBtn').addEventListener('click', saveSettings);
+    $('clearSettingsBtn').addEventListener('click', clearSettings);
+    $('refreshTmdbBtn').addEventListener('click', async () => {
+      setSettingsStatus('Refreshing TMDB catalog…');
+      await fetchTmdbCatalog(true);
+      render();
+      setSettingsStatus(getKey() ? 'TMDB catalog refreshed.' : 'No TMDB key set.', !getKey());
+    });
+
+    // global escape
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (!$('playerModal').classList.contains('hidden')) closePlayer();
+        else if (!$('settingsModal').classList.contains('hidden')) closeSettings();
+      }
+    });
+
+    // video error handling (HLS hint)
+    $('video').addEventListener('error', () => {
+      const item = state.currentItem;
+      if (!item) return;
+      const sources = getSourcesFor(item);
+      const idx = parseInt($('serverSelect').value, 10);
+      const src = sources[idx];
+      if (src && src.url && src.url.includes('.m3u8')) {
+        setStatus('This source is HLS (.m3u8). Safari plays it natively; on Chrome/Firefox use an HLS-capable source or an MP4 URL.', true);
+      }
+    });
+  }
+
+  function addCustomUrl() {
+    const item = state.currentItem;
+    if (!item) return;
+    const input = $('customUrlInput');
+    const url = input.value.trim();
+    if (!url) return;
+    if (!/^https?:\/\//i.test(url)) { setStatus('Enter a valid http(s) URL.', true); return; }
+    const name = `Custom server ${customFor(item.id).length + 1}`;
+    addCustomSource(item.id, { name, url, type: url.includes('.m3u8') ? 'hls' : 'mp4' });
+    input.value = '';
+    buildServerSelect(item);
+    // select the newly added one (last)
+    const sources = getSourcesFor(item);
+    $('serverSelect').value = String(sources.length - 1);
+    loadSelectedSource();
+    setStatus('Custom source added for this title (saved in this browser).');
+  }
+
+  // -------------------- Init --------------------
+  function populateRegionSelect() {
+    const sel = $('regionSelect');
+    sel.innerHTML = REGIONS.map(r => `<option value="${esc(r.code)}">${esc(r.name)}</option>`).join('');
+  }
+  function populateLanguageSelect() {
+    const sel = $('languageSelect');
+    sel.innerHTML = LANGUAGES.map(l => `<option value="${esc(l.code)}">${esc(l.name)}</option>`).join('');
+  }
+
+  async function init() {
+    populateRegionSelect();
+    populateLanguageSelect();
+    bindEvents();
+
+    await loadPublicCatalog();
+    // Prefer a local TMDB snapshot (from monthly script) if present
+    const snap = await loadTmdbSnapshot();
+    // Load cached TMDB (BYOK live fetch) if no snapshot
+    if (!snap) {
+      const cached = loadTmdbCache();
+      if (cached && cached.length) state.tmdbItems = cached;
+    }
+
+    if (getKey()) {
+      await fetchTmdbCatalog(false);
+    } else if (snap) {
+      setStatus('Showing public-domain collection + TMDB snapshot. Add your TMDB key in Settings for live search/refresh.');
+    } else {
+      setStatus('Showing public-domain collection. Add your TMDB API key in Settings to browse global movies & series.');
+    }
+
+    render();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+
+})();
+
+/* Chole CholoChitro - cinematic dark theme */
+:root {
+  --bg: #0b0a09;
+  --bg-elev: #151311;
+  --bg-elev-2: #1d1a17;
+  --bg-soft: #1a1816;
+  --text: #f5f1ea;
+  --muted: #b8b1a6;
+  --line: #2a2622;
+  --accent: #e6a34a;
+  --accent-2: #f2c36a;
+  --danger: #e06a5a;
+  --radius: 14px;
+  --shadow: 0 12px 40px rgba(0,0,0,0.45);
+  --transition: 220ms cubic-bezier(.2,.8,.2,1);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: 'Noto Sans', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  line-height: 1.5;
+}
+img { display: block; max-width: 100%; }
+button { font: inherit; color: inherit; cursor: pointer; }
+input, select { font: inherit; color: inherit; }
+a { color: var(--accent-2); }
+
+.ambient {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 900px 500px at 10% -5%, rgba(230,163,74,0.18), transparent 70%),
+    radial-gradient(ellipse 700px 500px at 85% 10%, rgba(180,90,40,0.12), transparent 70%),
+    linear-gradient(180deg, #0f0d0b 0%, #0b0a09 40%, #090808 100%);
+}
+
+/* Top bar */
+.topbar {
+  position: sticky; top: 0; z-index: 40;
+  display: flex; align-items: center; gap: 28px;
+  padding: 14px 32px;
+  background: rgba(11,10,9,0.82);
+  backdrop-filter: blur(14px) saturate(120%);
+  -webkit-backdrop-filter: blur(14px) saturate(120%);
+  border-bottom: 1px solid rgba(230,163,74,0.12);
+}
+.brand { display: flex; align-items: center; gap: 12px; cursor: pointer; flex-shrink: 0; }
+.brand-mark {
+  width: 38px; height: 38px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent), #c46a2a);
+  color: #1a1005; display: grid; place-items: center;
+  font-size: 16px; font-weight: 700;
+  box-shadow: 0 4px 18px rgba(230,163,74,0.35);
+}
+.brand-name { line-height: 1; }
+.brand-main {
+  display: block;
+  font-family: 'Bebas Neue', Impact, sans-serif;
+  font-size: 30px; letter-spacing: 2px; color: var(--text);
+}
+.brand-sub {
+  display: block; font-size: 10px; letter-spacing: 4px;
+  text-transform: uppercase; color: var(--accent); margin-top: 2px; font-weight: 600;
+}
+
+.nav { display: flex; gap: 6px; flex: 1; flex-wrap: wrap; }
+.nav-btn {
+  background: transparent; border: none; padding: 8px 14px;
+  font-size: 13px; font-weight: 600; color: var(--muted);
+  border-radius: 8px; transition: all var(--transition); white-space: nowrap;
+}
+.nav-btn:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+.nav-btn.active { color: var(--accent-2); background: rgba(230,163,74,0.1); }
+
+.top-actions { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.search-wrap { position: relative; }
+.search {
+  width: 260px; padding: 10px 14px 10px 38px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--line); border-radius: 10px;
+  font-size: 13px; outline: none; transition: all var(--transition);
+}
+.search::placeholder { color: #7f786e; }
+.search:focus { border-color: rgba(230,163,74,0.6); background: rgba(255,255,255,0.08); width: 320px; }
+.search-icon {
+  position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+  color: #8a8277; font-size: 16px; pointer-events: none;
+}
+.icon-btn {
+  width: 40px; height: 40px; border-radius: 10px;
+  background: rgba(255,255,255,0.05); border: 1px solid var(--line);
+  display: grid; place-items: center; font-size: 18px;
+  transition: all var(--transition); flex-shrink: 0;
+}
+.icon-btn:hover { background: rgba(230,163,74,0.12); border-color: rgba(230,163,74,0.4); color: var(--accent-2); }
+
+/* Main / hero */
+.main { position: relative; z-index: 1; }
+.hero {
+  position: relative; min-height: 72vh; display: flex; align-items: flex-end;
+  padding: 56px 32px 48px; overflow: hidden;
+  border-bottom: 1px solid var(--line);
+}
+.hero-bg {
+  position: absolute; inset: 0;
+  background: #1a1510 center/cover no-repeat;
+  filter: saturate(0.7) brightness(0.55);
+  transform: scale(1.02);
+  transition: opacity 600ms ease;
+}
+.hero-bg::after {
+  content: ''; position: absolute; inset: 0;
+  background:
+    linear-gradient(90deg, rgba(11,10,9,0.95) 0%, rgba(11,10,9,0.72) 35%, rgba(11,10,9,0.25) 70%, rgba(11,10,9,0.4) 100%),
+    linear-gradient(0deg, rgba(11,10,9,1) 0%, rgba(11,10,9,0.0) 30%, rgba(11,10,9,0.15) 100%);
+}
+.hero-content { position: relative; max-width: 720px; padding: 10px 0; animation: rise 700ms ease-out both; }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+.eyebrow {
+  font-size: 11px; font-weight: 700; letter-spacing: 4px;
+  color: var(--accent); margin: 0 0 14px; text-transform: uppercase;
+}
+.hero-title {
+  font-family: 'Bebas Neue', Impact, sans-serif;
+  font-size: clamp(48px, 8vw, 96px);
+  line-height: 0.92; margin: 0 0 18px; letter-spacing: 2px;
+  text-shadow: 0 4px 30px rgba(0,0,0,0.5);
+}
+.hero-meta { font-size: 14px; color: #d9d1c4; margin: 0 0 14px; font-weight: 500; }
+.hero-desc {
+  font-size: 15px; color: var(--muted); max-width: 600px;
+  margin: 0 0 28px; line-height: 1.75;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.hero-actions { display: flex; gap: 14px; flex-wrap: wrap; }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 14px 28px; border-radius: 10px; border: 1px solid transparent;
+  font-size: 14px; font-weight: 700; letter-spacing: 0.3px;
+  transition: all var(--transition);
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), #d4872f);
+  color: #1a1005; box-shadow: 0 6px 24px rgba(230,163,74,0.3);
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(230,163,74,0.4); filter: brightness(1.05); }
+.btn-ghost {
+  background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.18); color: var(--text);
+}
+.btn-ghost:hover { background: rgba(255,255,255,0.12); }
+.btn-small { padding: 10px 18px; font-size: 13px; }
+
+/* Filters */
+.filters {
+  display: flex; gap: 20px; align-items: flex-end; flex-wrap: wrap;
+  padding: 22px 32px;
+  background: rgba(21,19,17,0.7);
+  border-bottom: 1px solid var(--line);
+}
+.filter-group { display: flex; flex-direction: column; gap: 8px; min-width: 170px; }
+.filter-group label {
+  font-size: 10px; font-weight: 700; letter-spacing: 1.6px;
+  text-transform: uppercase; color: #9a9286;
+}
+.filter-group-right { margin-left: auto; }
+.select, .input {
+  padding: 11px 14px; background: #141210; color: var(--text);
+  border: 1px solid var(--line); border-radius: 9px; font-size: 13px;
+  outline: none; min-width: 0; transition: border-color var(--transition);
+}
+.select:focus, .input:focus { border-color: rgba(230,163,74,0.6); }
+.select { cursor: pointer; }
+.select option { background: #141210; color: var(--text); }
+
+.pill-toggle { display: flex; gap: 6px; }
+.pill {
+  padding: 10px 16px; border-radius: 9px; font-size: 12px; font-weight: 700;
+  background: #141210; border: 1px solid var(--line); color: var(--muted);
+  transition: all var(--transition);
+}
+.pill:hover { color: var(--text); border-color: #3a3530; }
+.pill.active { background: rgba(230,163,74,0.14); color: var(--accent-2); border-color: rgba(230,163,74,0.45); }
+
+.status-bar {
+  display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  padding: 14px 32px; font-size: 12px; color: #9a9286;
+  border-bottom: 1px solid #1a1816;
+}
+.status-right strong { color: #cfc6b8; font-weight: 600; }
+
+/* Rows / cards */
+.rows { padding: 10px 0 40px; }
+.row { padding: 28px 32px 6px; }
+.row-header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.row-title {
+  font-family: 'Bebas Neue', Impact, sans-serif;
+  font-size: 30px; letter-spacing: 1.5px; margin: 0;
+  display: flex; align-items: center; gap: 14px;
+}
+.row-title::before {
+  content: ''; width: 4px; height: 22px; border-radius: 2px;
+  background: linear-gradient(180deg, var(--accent), #c46a2a); flex-shrink: 0;
+}
+.row-count { font-size: 12px; color: #8a8277; font-weight: 600; }
+.row-scroller {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 18px;
+}
+
+.card {
+  background: var(--bg-elev); border-radius: 12px; overflow: hidden;
+  border: 1px solid #211f1c;
+  transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition);
+  cursor: pointer; position: relative;
+  animation: cardIn 500ms ease-out both;
+}
+@keyframes cardIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+.card:hover {
+  transform: translateY(-6px) scale(1.02);
+  box-shadow: 0 18px 40px rgba(0,0,0,0.5);
+  border-color: rgba(230,163,74,0.35);
+  z-index: 2;
+}
+.card-poster {
+  aspect-ratio: 2/3; width: 100%; object-fit: cover; background: #24211d;
+  display: block; filter: saturate(0.82) brightness(0.92);
+  transition: filter var(--transition);
+}
+.card:hover .card-poster { filter: saturate(1) brightness(1); }
+.card-poster-fallback {
+  aspect-ratio: 2/3; width: 100%;
+  background: linear-gradient(160deg, #2a2420, #181512);
+  display: flex; align-items: flex-end; padding: 14px;
+  font-family: 'Bebas Neue', sans-serif; font-size: 26px; color: #6a6258; line-height: 1.05;
+}
+.card-badge {
+  position: absolute; top: 10px; left: 10px;
+  padding: 4px 8px; border-radius: 6px;
+  font-size: 9px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase;
+  background: rgba(11,10,9,0.78); color: var(--accent-2);
+  border: 1px solid rgba(230,163,74,0.3);
+  backdrop-filter: blur(4px);
+}
+.card-badge.pd { color: #9fd6a5; border-color: rgba(159,214,165,0.3); }
+.card-play {
+  position: absolute; right: 10px; bottom: 76px;
+  width: 42px; height: 42px; border-radius: 50%;
+  background: var(--accent); color: #1a1005; border: none;
+  display: grid; place-items: center; font-size: 16px;
+  transform: translateY(8px); opacity: 0;
+  transition: all var(--transition); box-shadow: 0 6px 18px rgba(0,0,0,0.4);
+}
+.card:hover .card-play { transform: translateY(0); opacity: 1; }
+.card-body { padding: 12px 12px 14px; }
+.card-title {
+  font-size: 14px; font-weight: 700; margin: 0 0 6px; line-height: 1.3;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.card-meta { font-size: 11px; color: #9a9286; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.card-meta .dot { width: 3px; height: 3px; background: #6a645c; border-radius: 50%; flex-shrink: 0; }
+.card-rating { color: var(--accent-2); font-weight: 700; }
+
+.empty-state {
+  padding: 50px 24px; text-align: center; color: var(--muted);
+  background: rgba(255,255,255,0.02); border: 1px dashed #2e2a26;
+  border-radius: 14px; margin: 10px 0;
+}
+.empty-state h3 { color: var(--text); margin: 0 0 8px; font-size: 18px; }
+.empty-state p { margin: 0; font-size: 14px; max-width: 640px; margin-inline: auto; line-height: 1.7; }
+
+/* Modal */
+.modal { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.modal.hidden { display: none; }
+.modal-backdrop { position: absolute; inset: 0; background: rgba(5,4,4,0.78); backdrop-filter: blur(4px); }
+.modal-panel {
+  position: relative; width: min(1200px, 100%); max-height: calc(100vh - 48px);
+  overflow: auto; background: #121110; border: 1px solid #2e2a26;
+  border-radius: 18px; box-shadow: var(--shadow);
+  animation: modalIn 260ms ease-out;
+}
+@keyframes modalIn { from { opacity: 0; transform: translateY(16px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.modal-header {
+  display: flex; justify-content: space-between; gap: 20px; align-items: flex-start;
+  padding: 24px 28px; border-bottom: 1px solid var(--line);
+  position: sticky; top: 0; background: #121110; z-index: 2;
+}
+.modal-title {
+  font-family: 'Bebas Neue', Impact, sans-serif;
+  font-size: 42px; margin: 0; letter-spacing: 1px; line-height: 1;
+}
+.modal-sub { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+.close-btn { font-size: 20px; }
+
+/* Player layout */
+.player-layout {
+  display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(280px, 1fr);
+  gap: 28px; padding: 24px 28px 28px;
+}
+.video-wrap {
+  position: relative; background: #000; border-radius: 12px; overflow: hidden;
+  aspect-ratio: 16/9; border: 1px solid #2a2724;
+}
+.video-wrap video { width: 100%; height: 100%; display: block; background: #000; }
+.video-empty {
+  position: absolute; inset: 0; display: none;
+  align-items: center; justify-content: center; padding: 32px;
+  background: linear-gradient(160deg, #1a1816, #0f0e0d);
+}
+.video-empty.show { display: flex; }
+.video-empty-inner { text-align: center; max-width: 520px; }
+.empty-icon {
+  width: 64px; height: 64px; border-radius: 16px; margin: 0 auto 18px;
+  background: rgba(230,163,74,0.1); border: 1px solid rgba(230,163,74,0.25);
+  color: var(--accent); display: grid; place-items: center; font-size: 28px;
+}
+.video-empty h3 { margin: 0 0 10px; font-size: 20px; }
+.video-empty p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.75; }
+
+.player-controls {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+  margin-top: 18px; align-items: end;
+}
+.control-group { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.control-group label {
+  font-size: 10px; font-weight: 700; letter-spacing: 1.4px;
+  text-transform: uppercase; color: #9a9286;
+}
+.control-group-grow { grid-column: span 2; }
+.inline-input { display: flex; gap: 10px; }
+.inline-input .input { flex: 1; min-width: 0; }
+
+.player-aside { min-width: 0; }
+.poster-wrap { border-radius: 12px; overflow: hidden; background: #1a1816; border: 1px solid #2a2724; margin-bottom: 18px; }
+.player-poster { width: 100%; aspect-ratio: 2/3; object-fit: cover; display: block; }
+.player-poster.hide { display: none; }
+.player-overview { font-size: 14px; color: #cdc4b7; line-height: 1.8; margin: 0 0 18px; }
+.meta-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+.meta-item { font-size: 12px; color: #b8b0a3; display: flex; gap: 10px; }
+.meta-item span { color: #7f786e; min-width: 80px; flex-shrink: 0; }
+.provider-block {
+  margin: 0 0 16px; padding: 14px; background: rgba(255,255,255,0.03);
+  border: 1px solid var(--line); border-radius: 12px;
+}
+.provider-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; }
+.provider-head h4 { margin:0; font-size:13px; color: var(--accent-2); }
+.provider-note { margin:0 0 10px; font-size:11px; color:#9a9286; line-height:1.6; }
+.provider-results { display:flex; flex-direction:column; gap:8px; max-height:260px; overflow:auto; }
+.provider-group-title { font-size:10px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase; color:#8f877b; margin-top:6px; }
+.provider-item {
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding:9px 10px; background:#141210; border:1px solid #262320; border-radius:8px;
+  font-size:12px;
+}
+.provider-item .pname { color:#e8e1d6; font-weight:600; min-width:0; }
+.provider-item .pmeta { color:#8f877b; font-size:11px; margin-top:2px; }
+.provider-item .pactions { display:flex; gap:8px; flex-shrink:0; }
+.provider-link {
+  color:var(--accent-2); text-decoration:none; font-size:11px; font-weight:700;
+  padding:6px 8px; border:1px solid rgba(230,163,74,0.25); border-radius:7px;
+  background:rgba(230,163,74,0.06);
+}
+.provider-link:hover { background:rgba(230,163,74,0.14); }
+.provider-empty { font-size:12px; color:#8f877b; padding:6px 0; }
+.notice {
+  font-size: 11px; color: #8f877b; line-height: 1.7;
+  padding: 14px; background: rgba(230,163,74,0.06);
+  border: 1px solid rgba(230,163,74,0.12); border-radius: 10px; margin: 0;
+}
+
+/* Settings */
+.settings-panel { width: min(760px, 100%); }
+.settings-body { padding: 24px 28px 30px; }
+.field { margin-bottom: 22px; }
+.field label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+.field .input { width: 100%; }
+.help { margin: 8px 0 0; font-size: 12px; color: #9a9286; line-height: 1.7; }
+.field-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 10px 0 24px; }
+.settings-note {
+  padding: 18px; background: rgba(255,255,255,0.03); border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.settings-note h4 { margin: 0 0 8px; font-size: 14px; color: var(--accent-2); }
+.settings-note p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.75; }
+.settings-note code { background: rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+.settings-status { min-height: 20px; font-size: 13px; color: var(--accent-2); margin: 14px 0 0; }
+.settings-status.error { color: #f0a096; }
+
+/* Footer */
+.footer {
+  position: relative; z-index: 1;
+  display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap;
+  padding: 28px 32px 40px; border-top: 1px solid var(--line);
+  background: #0a0908;
+}
+.footer-brand .brand-main { font-size: 24px; display: block; }
+.footer-tag { font-size: 12px; color: var(--muted); margin-top: 6px; display: block; font-style: italic; }
+.footer-meta { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #8a8277; text-align: right; }
+
+/* Responsive */
+@media (max-width: 1100px) {
+  .player-layout { grid-template-columns: 1fr; }
+  .player-aside { display: grid; grid-template-columns: 200px 1fr; gap: 20px; align-items: start; }
+  .poster-wrap { margin-bottom: 0; }
+  .notice { grid-column: span 2; }
+}
+@media (max-width: 900px) {
+  .topbar { flex-wrap: wrap; gap: 14px; padding: 14px 20px; }
+  .nav { order: 3; width: 100%; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px; }
+  .search { width: 200px; }
+  .search:focus { width: 240px; }
+  .hero { min-height: 60vh; padding: 40px 20px; }
+  .filters { padding: 18px 20px; }
+  .filter-group-right { margin-left: 0; width: 100%; }
+  .status-bar { padding: 12px 20px; }
+  .row { padding: 24px 20px 4px; }
+  .row-scroller { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px; }
+  .footer { padding: 24px 20px 32px; }
+  .footer-meta { text-align: left; }
+}
+@media (max-width: 700px) {
+  .player-controls { grid-template-columns: 1fr; }
+  .control-group-grow { grid-column: span 1; }
+  .player-aside { grid-template-columns: 1fr; }
+  .notice { grid-column: span 1; }
+  .poster-wrap { max-width: 220px; }
+  .modal-header { padding: 18px 20px; }
+  .player-layout { padding: 18px 20px 22px; }
+  .modal-title { font-size: 34px; }
+}
+@media (max-width: 520px) {
+  .brand-sub { display: none; }
+  .search { width: 140px; }
+  .search:focus { width: 170px; }
+  .hero-title { font-size: 54px; }
+  .row-scroller { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .card-play { display: none; }
+  .top-actions { gap: 8px; }
+}
