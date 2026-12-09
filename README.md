@@ -32,6 +32,17 @@ A documented engineering workflow and case-study repository demonstrating how br
 - **AndCode** — Native mobile AI coding agent interface
 - **Android Local Browser / Local Server** — On-device testing and verification
 
+Before
+
+<img width="1080" height="2400" alt="1000136310" src="https://github.com/user-attachments/assets/a57b03cc-9b31-4575-98e8-dbe8a04e2279" />
+
+&
+
+After
+
+<img width="1080" height="2400" alt="1000136311" src="https://github.com/user-attachments/assets/20b1b189-8e7b-4322-9c98-4be191a96592" />
+
+
 Link---
 
 https://chic-klepon-71304e.netlify.app/
